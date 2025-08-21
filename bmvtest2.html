@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maine BMV Practice Test – Test 2 (Dynamic)</title>
+  <style>
+    :root {
+      --ok: #c8e6c9;
+      --bad: #ffcdd2;
+      --border: #e0e0e0;
+      --text: #222;
+    }
+    body { font-family: system-ui, Arial, sans-serif; color: var(--text); margin: 0; }
+    header { padding: 1.25rem 1rem; background: #f7f7f7; border-bottom: 1px solid var(--border); }
+    main { padding: 1rem; max-width: 900px; margin: auto; }
+    h1 { margin: 0 0 0.25rem 0; font-size: 1.35rem; }
+    p.sub { margin: 0; color: #666; }
+    form { margin-top: 1rem; }
+    ol { padding-left: 1.25rem; }
+    .question { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; margin: 0 0 1rem 0; }
+    .question.correct { background: var(--ok); }
+    .question.incorrect { background: var(--bad); }
+    .q-text { font-weight: 600; margin-bottom: 0.5rem; }
+    .choices label { display: block; margin: 0.2rem 0; cursor: pointer; }
+    .controls { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    button { padding: 0.6rem 1.1rem; font-size: 1rem; cursor: pointer; border-radius: 8px; border: 1px solid #aaa; background: white; }
+    button.primary { background: black; color: white; border-color: black; }
+    .results { margin-top: 1rem; padding: 1rem; border: 2px solid #333; border-radius: 10px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Maine BMV Practice – Test 2</h1>
+  </header>
+
+  <main>
+    <form id="testForm" novalidate>
+      <ol id="questionList"></ol>
+
+      <div class="controls">
+        <button id="submitBtn" class="primary" type="button">Submit</button>
+        <button id="resetBtn" type="button">Reset</button>
+      </div>
+
+      <section id="results" class="results hidden" aria-live="polite">
+        <div id="scoreText"></div>
+        <div id="pctText"></div>
+      </section>
+    </form>
+  </main>
+
+  <script>
+  // Swap this array to change content
+  const QUESTIONS = [
+    // OUI / Alcohol
+    {
+      text: "In Maine, operating with an alcohol concentration of 0.08 or more is considered OUI regardless of driving performance.",
+      choices: ["True", "False"],
+      correctIndex: 0
+    },
+    {
+      text: "For commercial drivers, the per se alcohol concentration limit for OUI is:",
+      choices: ["0.08", "0.06", "0.04", "0.02"],
+      correctIndex: 2
+    },
+    {
+      text: "Under Maine’s implied consent law, refusing a chemical test (breath/blood) will:",
+      choices: [
+        "Have no effect unless you are later convicted",
+        "Result in an immediate license suspension separate from any OUI penalties",
+        "Only be recorded as a warning",
+        "Be treated the same as a clean test"
+      ],
+      correctIndex: 1
+    },
+    {
+      text: "Drivers under 21 are subject to:",
+      choices: [
+        "The same alcohol rules as drivers 21+",
+        "A zero-tolerance rule that can trigger license suspension for any measurable alcohol",
+        "An elevated limit of 0.10",
+        "No special rules about alcohol"
+      ],
+      correctIndex: 1
+    },
+    {
+      text: "Which of the following best describes how alcohol affects driving?",
+      choices: [
+        "It mainly reduces peripheral vision, reaction time is unchanged",
+        "Impairment starts with the first drink and reaction time slows",
+        "Only BAC over 0.08 affects driving ability",
+        "It improves confidence and therefore improves safety"
+      ],
+      correctIndex: 1
+    },
+
+    // Stopping distance / speed management
+    {
+      text: "When speed doubles, the braking distance (on dry pavement, same car) approximately:",
+      choices: [
+        "Stays the same",
+        "Doubles",
+        "Triples",
+        "Quadruples"
+      ],
+      correctIndex: 3
+    },
+    {
+      text: "A good minimum following distance in ideal conditions at urban speeds is the:",
+      choices: ["1-second rule", "2-second rule", "3-second rule", "Fixed car-length rule"],
+      correctIndex: 2
+    },
+    {
+      text: "On wet or icy roads, you should:",
+      choices: [
+        "Keep the same following distance as on dry roads",
+        "Reduce following distance to prevent cut-ins",
+        "Increase following distance and slow down smoothly",
+        "Brake firmly at the last second to avoid skids"
+      ],
+      correctIndex: 2
+    },
+    {
+      text: "Total stopping distance consists of:",
+      choices: [
+        "Perception distance only",
+        "Reaction distance only",
+        "Braking distance only",
+        "Perception distance + reaction distance + braking distance"
+      ],
+      correctIndex: 3
+    },
+    {
+      text: "Which statement is most accurate regarding ABS (anti-lock braking systems)?",
+      choices: [
+        "ABS shortens all stops on any surface",
+        "With ABS, you should still maintain steering control and apply firm, continuous pressure",
+        "ABS means you can follow more closely",
+        "ABS allows you to stop in half the normal distance"
+      ],
+      correctIndex: 1
+    },
+
+    // Sharing the road / special vehicles
+    {
+      text: "When approaching a stopped school bus with its red lights flashing on an undivided roadway, you must:",
+      choices: [
+        "Proceed with caution at reduced speed",
+        "Stop only if you are behind the bus",
+        "Stop regardless of your direction of travel",
+        "Change lanes and pass quickly"
+      ],
+      correctIndex: 2
+    },
+    {
+      text: "On a multi-lane road with a physical median, a school bus stops with red lights flashing. Opposing traffic should:",
+      choices: [
+        "Stop until the lights stop flashing",
+        "Proceed; opposing traffic separated by a physical median is generally not required to stop",
+        "Honk to alert children",
+        "Match the bus’s speed and pass carefully"
+      ],
+      correctIndex: 1
+    },
+    {
+      text: "Maine’s Move Over law requires that when approaching stopped emergency or service vehicles with flashing lights you should:",
+      choices: [
+        "Maintain speed but cover the brake",
+        "Move over a lane if possible, or slow to a safe speed",
+        "Stop in your lane until directed to proceed",
+        "Speed up to pass quickly"
+      ],
+      correctIndex: 1
+    },
+    {
+      text: "At an uncontrolled intersection, you must yield to:",
+      choices: [
+        "Vehicles on your left",
+        "Vehicles on your right",
+        "Vehicles behind you",
+        "No one; you have the right-of-way"
+      ],
+      correctIndex: 1
+    },
+
+    // Visibility / lights / stopping scenarios
+    {
+      text: "Headlights should be used:",
+      choices: [
+        "Only at night on unlit roads",
+        "From sunset to sunrise and whenever visibility is poor",
+        "Only when you feel drowsy",
+        "Only on rural highways"
+      ],
+      correctIndex: 1
+    },
+    {
+      text: "When you are blinded by oncoming headlights at night, you should:",
+      choices: [
+        "Look straight into the glare to maintain direction",
+        "Close your eyes briefly to reset vision",
+        "Look toward the right edge of your lane and reduce speed",
+        "Turn on your high beams in response"
+      ],
+      correctIndex: 2
+    },
+    {
+      text: "A subtle gotcha: If your tires are under-inflated, your stopping distance will likely:",
+      choices: [
+        "Decrease, because there is more rubber on the road",
+        "Stay the same",
+        "Increase due to poorer traction and tire flex",
+        "Not change on dry pavement but decrease on wet"
+      ],
+      correctIndex: 2
+    },
+
+    // Trickier wording / situational awareness
+    {
+      text: "You may turn right on red after coming to a complete stop unless:",
+      choices: [
+        "A sign prohibits it or the signal shows a red arrow",
+        "You are in the right-most lane",
+        "There is no cross traffic within 200 feet",
+        "You have already stopped once earlier in the intersection"
+      ],
+      correctIndex: 0
+    },
+    {
+      text: "On a two-lane road, the car ahead signals a left turn and stops waiting for a gap. You may pass on the right by driving on the shoulder:",
+      choices: ["Anytime traffic is slow", "Only when directed by a police officer", "If the shoulder is paved and wide enough", "Never; passing on the shoulder is not permitted"],
+      correctIndex: 3
+    },
+    {
+      text: "Railroad crossing tip: You should stop if a train is approaching and cannot be seen clearly from both directions. As you approach, you should:",
+      choices: [
+        "Shift to neutral and coast",
+        "Slow down, look and listen, and be prepared to stop",
+        "Speed up to clear the tracks quickly",
+        "Rely on the vehicle ahead to warn you"
+      ],
+      correctIndex: 1
+    }
+  ];
+
+  // ===== Utility: Build and wire up the test =====
+  function renderQuestions(container) {
+    container.innerHTML = ""; // clear
+    QUESTIONS.forEach((q, i) => {
+      const li = document.createElement("li");
+      li.className = "question";
+      li.dataset.qindex = String(i);
+
+      const p = document.createElement("p");
+      p.className = "q-text";
+      p.textContent = `${i + 1}. ${q.text}`;
+      li.appendChild(p);
+
+      const choicesWrap = document.createElement("div");
+      choicesWrap.className = "choices";
+
+      q.choices.forEach((choiceText, ci) => {
+        const id = `q${i}_opt${ci}`;
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = `q${i}`;
+        input.value = String(ci);
+        input.id = id;
+
+        const span = document.createElement("span");
+        span.textContent = " " + choiceText;
+
+        label.appendChild(input);
+        label.appendChild(span);
+        choicesWrap.appendChild(label);
+      });
+
+      li.appendChild(choicesWrap);
+      container.appendChild(li);
+    });
+  }
+
+  function gradeTest(formEl, listEl, resultsEl, scoreTextEl, pctTextEl) {
+    // Clear prior state
+    listEl.querySelectorAll(".question").forEach(q => q.classList.remove("correct", "incorrect"));
+
+    let correct = 0;
+    const total = QUESTIONS.length;
+
+    QUESTIONS.forEach((q, i) => {
+      const inputs = formEl.querySelectorAll(`input[name="q${i}"]`);
+      const container = inputs[0].closest(".question");
+      const checked = formEl.querySelector(`input[name="q${i}"]:checked`);
+      const selectedIndex = checked ? Number(checked.value) : -1;
+
+      if (selectedIndex === q.correctIndex) {
+        container.classList.add("correct");
+        correct += 1;
+      } else {
+        container.classList.add("incorrect");
+      }
+    });
+
+    const pct = ((correct / total) * 100).toFixed(1);
+    scoreTextEl.textContent = `Correct: ${correct} / ${total} | Incorrect: ${total - correct}`;
+    pctTextEl.textContent = `Score: ${pct}%`;
+    resultsEl.classList.remove("hidden");
+  }
+
+  function resetTest(formEl, listEl, resultsEl) {
+    // Clear selections
+    const checked = formEl.querySelectorAll('input[type="radio"]:checked');
+    checked.forEach(el => (el.checked = false));
+    // Clear highlighting
+    listEl.querySelectorAll(".question").forEach(q => q.classList.remove("correct", "incorrect"));
+    // Hide results
+    resultsEl.classList.add("hidden");
+  }
+
+  // ===== Init
+  (function init() {
+    const form = document.getElementById("testForm");
+    const list = document.getElementById("questionList");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const results = document.getElementById("results");
+    const scoreText = document.getElementById("scoreText");
+    const pctText = document.getElementById("pctText");
+
+    renderQuestions(list);
+
+    submitBtn.addEventListener("click", () => {
+      gradeTest(form, list, results, scoreText, pctText);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      resetTest(form, list, results);
+      submitBtn.focus();
+    });
+  })();
+  </script>
+</body>
+</html>

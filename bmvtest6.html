@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maine BMV Practice – Test 6 (Driving & Parking)</title>
+  <style>
+    :root {
+      --good: #e8f7ee;
+      --bad: #fdeaea;
+      --muted: #555;
+    }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; line-height: 1.5; margin: 0; padding: 0; }
+    header { padding: 1.25rem 1rem; border-bottom: 2px solid #111; background: #fafafa; }
+    h1 { margin: 0 0 .35rem; font-size: 1.6rem; }
+    .sub { margin: 0; color: #333; }
+    main { max-width: 900px; margin: 0 auto; padding: 1rem; }
+    ol { padding-left: 1.25rem; }
+    .question { padding: .9rem; margin: .6rem 0; border: 1px solid #ddd; border-radius: 10px; }
+    .question.correct { background: var(--good); }
+    .question.incorrect { background: var(--bad); }
+    .q-text { font-weight: 600; margin-bottom: 0.5rem; }
+    .choices label { display: block; margin: 0.2rem 0; cursor: pointer; }
+    .controls { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    button { padding: 0.6rem 1.1rem; font-size: 1rem; cursor: pointer; border-radius: 8px; border: 1px solid #aaa; background: white; }
+    button.primary { background: black; color: white; border-color: black; }
+    .results { margin-top: 1rem; padding: 1rem; border: 2px solid #333; border-radius: 10px; }
+    .hidden { display: none; }
+    .small { font-size: .9rem; color: #555; }
+    .citation { margin-top: .4rem; font-size: .9rem; color: var(--muted); }
+    .muted { color: var(--muted); }
+    .topic { display:inline-block; font-size: .85rem; padding: .1rem .5rem; border-radius: 999px; border:1px solid #ccc; margin-left: .4rem; color:#333; background:#fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Maine BMV Practice – Test 6</h1>
+    <p class="sub">50 questions • Focus on driving & parking (weather, traffic, bicycles) • Randomized questions and choices • Each incorrect shows a handbook citation</p>
+  </header>
+
+  <main>
+    <form id="testForm" novalidate>
+      <ol id="questionList"></ol>
+
+      <div class="controls">
+        <button id="submitBtn" class="primary" type="button">Submit</button>
+        <button id="resetBtn" type="button">Reset</button>
+      </div>
+
+      <section id="results" class="results hidden" aria-live="polite">
+        <div id="scoreText"></div>
+        <div id="pctText"></div>
+        <div id="missedList" class="small"></div>
+      </section>
+      <p class="small muted">Source: Maine Motorist Handbook (latest available). Citations reference the most relevant section/topic heading.</p>
+    </form>
+  </main>
+
+  <script>
+  // ===== Utilities =====
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function toChoiceObjects(q) {
+    return q.choices.map((t, idx) => ({ text: t, correct: idx === q.correctIndex }));
+  }
+
+  // ===== Question Set (50) =====
+  // Topics: Parking/Stopping; Traffic Controls/ROW; Weather & Night; Bicycles/Sharing the Road
+  const QUESTIONS = [
+    // --- Parking, Stopping & Standing ---
+    { text: "It is unlawful to park in front of a public or private driveway.", topic: "Parking", ref: "Handbook: Parking Restrictions", choices: ["True", "False"], correctIndex: 0 },
+    { text: "You may stop or park on railroad tracks:", topic: "Parking", ref: "Handbook: Parking – Railroad Tracks", choices: ["If you can see far in both directions", "To unload briefly", "Never", "Only at night"], correctIndex: 2 },
+    { text: "It is generally illegal to park within an intersection or on a crosswalk.", topic: "Parking", ref: "Handbook: Parking – Intersections/Crosswalks", choices: ["True", "False"], correctIndex: 0 },
+    { text: "When parking on a hill, you should:", topic: "Parking", ref: "Handbook: Parking on Hills", choices: ["Leave wheels straight", "Set parking brake and turn wheels appropriately", "Rely on transmission only", "Leave engine running"], correctIndex: 1 },
+    { text: "Double parking (beside a vehicle stopped/parked at the curb) is:", topic: "Parking", ref: "Handbook: Parking – Double Parking", choices: ["Allowed to load quickly", "Illegal", "Allowed on Sundays", "Okay if hazards are on"], correctIndex: 1 },
+    { text: "Parking is prohibited within fire station driveways and typically within a specified distance of fire hydrants (per local ordinance).", topic: "Parking", ref: "Handbook: Parking – Fire Lanes/Hydrants", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Before opening a vehicle door next to traffic, you should check for bicyclists and other road users.", topic: "Parking", ref: "Handbook: Bicycles – Door Zone / Look before opening", choices: ["True", "False"], correctIndex: 0 },
+    { text: "After parallel parking, the vehicle should be positioned parallel and close to the curb with wheels straight unless on a grade requiring wheel turn.", topic: "Parking", ref: "Handbook: Parking – Positioning", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Stopping on the traveled portion of a highway is allowed:", topic: "Parking", ref: "Handbook: Stopping / Standing (general rule)", choices: ["Only if necessary to avoid conflict or obey a traffic control", "To use your phone", "To check a map", "To chat with a pedestrian"], correctIndex: 0 },
+    { text: "When leaving a parked position, you should signal, check mirrors and blind spots, and yield to traffic.", topic: "Parking", ref: "Handbook: Leaving a Parked Position / Changing Lanes", choices: ["True", "False"], correctIndex: 0 },
+    { text: "On a two‑way street with a curb, you should park:", topic: "Parking", ref: "Handbook: Parking – With/Without Curb (general)", choices: ["Facing oncoming traffic", "With right wheels to the curb, unless signed otherwise", "Anywhere, direction doesn’t matter", "Left wheels to the curb"], correctIndex: 1 },
+    { text: "You may not park in a manner that blocks sidewalks or crosswalks.", topic: "Parking", ref: "Handbook: Parking – Intersections/Crosswalks", choices: ["True", "False"], correctIndex: 0 },
+
+    // --- Traffic Controls & Right‑of‑Way ---
+    { text: "At an uncontrolled intersection, yield to:", topic: "Traffic", ref: "Handbook: Right‑of‑Way – Uncontrolled Intersections", choices: ["Vehicles on your left", "Vehicles on your right", "Vehicles behind you", "Whoever honks first"], correctIndex: 1 },
+    { text: "When turning left at an intersection, you must yield to:", topic: "Traffic", ref: "Handbook: Right‑of‑Way – Left Turns", choices: ["Oncoming traffic and pedestrians", "Only larger vehicles", "Only emergency vehicles", "No one if you’ve entered the intersection"], correctIndex: 0 },
+    { text: "You may turn right on red after stopping unless:", topic: "Traffic", ref: "Handbook: Signals – Right on Red / Red Arrow", choices: ["Cross traffic is heavy", "A sign prohibits it or the signal is a steady red arrow", "You are in a city", "A pedestrian is present anywhere"], correctIndex: 1 },
+    { text: "A steady red “X” over a lane means:", topic: "Traffic", ref: "Handbook: Lane Use Control Lights", choices: ["Proceed with caution", "Left turn only", "Do not drive in this lane", "Use this lane for passing only"], correctIndex: 2 },
+    { text: "A flashing red traffic signal means:", topic: "Traffic", ref: "Handbook: Flashing Lights", choices: ["Proceed; cross‑traffic stops", "Stop, then go when the way is clear", "Caution; slow but do not stop", "Stop only if other cars are present"], correctIndex: 1 },
+    { text: "A steady green arrow indicates:", topic: "Traffic", ref: "Handbook: Lighted Arrows", choices: ["You must stop", "You may go straight only", "You may cautiously proceed in the direction of the arrow, yielding as required", "Lane closed ahead"], correctIndex: 2 },
+    { text: "You should not pass when there is a solid center line on your side of the road.", topic: "Traffic", ref: "Handbook: Passing – Signs & Markings / No‑Passing Zones", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Before returning to your lane after passing, one good check is:", topic: "Traffic", ref: "Handbook: Passing – Space to Return", choices: ["When you can no longer see the car you passed", "When you can see the car’s front in your rearview mirror", "Immediately after clearing the rear bumper", "As soon as oncoming traffic appears"], correctIndex: 1 },
+    { text: "If you miss your exit on a controlled‑access highway:", topic: "Traffic", ref: "Handbook: Expressway Driving", choices: ["Back up carefully on the shoulder", "Make a U‑turn at the median break", "Proceed to the next exit", "Stop and ask for help"], correctIndex: 2 },
+    { text: "Roundabout rule: vehicles already in the circle have the right‑of‑way.", topic: "Traffic", ref: "Handbook: Traffic Circles & Roundabouts", choices: ["True", "False"], correctIndex: 0 },
+    { text: "When entering a main road from a driveway or private road:", topic: "Traffic", ref: "Handbook: Right‑of‑Way – Driveways", choices: ["You have right‑of‑way", "Yield to traffic and pedestrians already on the road/sidewalk", "Honk and enter", "Stop only if signed"], correctIndex: 1 },
+    { text: "A flashing yellow light means:", topic: "Traffic", ref: "Handbook: Flashing Lights", choices: ["Stop, then go", "Caution – slow down and proceed carefully", "Lane closed", "Pedestrians must yield"], correctIndex: 1 },
+    { text: "Broken (dashed) yellow center line on your side means:", topic: "Traffic", ref: "Handbook: Passing – Signs & Markings", choices: ["No passing in either direction", "Passing allowed when safe and clear", "Lane closed ahead", "Left turns only"], correctIndex: 1 },
+    { text: "A flashing yellow “X” lane control signal means:", topic: "Traffic", ref: "Handbook: Lane Use Control Lights", choices: ["This lane may be used for a left turn", "Do not use this lane", "Clear the lane; about to close", "Use this lane for passing"], correctIndex: 0 },
+
+    // --- Weather, Night Driving & Visibility ---
+    { text: "Use headlights:", topic: "Weather/Night", ref: "Handbook: Using the Headlights / Night Driving", choices: ["Only on rural roads", "From half an hour after sunset to half an hour before sunrise and whenever visibility is poor (or wipers are in constant use)", "Only if raining", "Only when signed"], correctIndex: 1 },
+    { text: "Dim high beams when approaching an oncoming vehicle within:", topic: "Weather/Night", ref: "Handbook: Seeing Well at Night – High/Low Beams", choices: ["200 feet", "300 feet", "400 feet", "500 feet"], correctIndex: 3 },
+    { text: "Dim high beams when following another vehicle within:", topic: "Weather/Night", ref: "Handbook: Seeing Well at Night – Following Distance for High Beams", choices: ["100 feet", "200 feet", "300 feet", "500 feet"], correctIndex: 2 },
+    { text: "In fog, snow, or heavy rain you should use:", topic: "Weather/Night", ref: "Handbook: Seeing Well at Night – Use Low Beams in Fog/Snow/Rain", choices: ["High beams", "Parking lights only", "Low beams", "No lights"], correctIndex: 2 },
+    { text: "If blinded by oncoming headlights at night, you should:", topic: "Weather/Night", ref: "Handbook: Night Glare – Coping Strategies", choices: ["Look toward the right edge of your lane and reduce speed", "Look directly at the glare", "Close your eyes briefly", "Flash high beams repeatedly"], correctIndex: 0 },
+    { text: "On slippery winter roads, the safest technique is:", topic: "Weather/Night", ref: "Handbook: Hazardous Driving Conditions – Winter Driving", choices: ["Higher speeds and firm braking", "Slower speeds, gentler stops/turns, and increased following distance", "Use cruise control to avoid skids", "Quick steering inputs"], correctIndex: 1 },
+    { text: "On wet or icy roads you should:", topic: "Weather/Night", ref: "Handbook: Winter / Adverse Conditions", choices: ["Keep the same following distance", "Reduce following distance", "Increase following distance and slow smoothly", "Brake late and firmly"], correctIndex: 2 },
+    { text: "Keep windows clean inside and out to reduce glare and maintain visibility.", topic: "Weather/Night", ref: "Handbook: Vision / Glare", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Flashing yellow lights are often found at construction/work areas and mean:", topic: "Weather/Night", ref: "Handbook: Flashing Lights – Work Zones", choices: ["Stop immediately", "Caution – slow and proceed carefully", "Lane closed ahead", "Speed up to clear the area"], correctIndex: 1 },
+    { text: "When visibility is too dim to see 1000 feet ahead:", topic: "Weather/Night", ref: "Handbook: Using the Headlights", choices: ["Use parking lights only", "Turn on headlights", "It’s optional to use lights", "Only use fog lights"], correctIndex: 1 },
+
+    // --- Bicycles & Sharing the Road ---
+    { text: "Bicycles are vehicles and have the same rights and responsibilities as motorists.", topic: "Bicycles", ref: "Handbook: Bicycles – Rights & Duties", choices: ["True", "False"], correctIndex: 0 },
+    { text: "When passing a bicyclist, you must leave at least this minimum passing space between your vehicle and the bicycle:", topic: "Bicycles", ref: "Handbook: Bicycles – Three‑Foot Passing Law", choices: ["1 foot", "2 feet", "3 feet", "5 feet"], correctIndex: 2 },
+    { text: "On narrow roads, it is safest to:", topic: "Bicycles", ref: "Handbook: Bicycles – Narrow Roads / Take the Lane", choices: ["Squeeze by bikes with minimal clearance", "Have the bicycle ride the shoulder", "Expect the bicycle may take the travel lane; pass only when safe with adequate space", "Sound your horn and pass"], correctIndex: 2 },
+    { text: "Reduce your speed and give extra room when passing bicyclists in inclement weather.", topic: "Bicycles", ref: "Handbook: Bicycles – Inclement Weather", choices: ["True", "False"], correctIndex: 0 },
+    { text: "You should avoid blasting your horn when approaching bicyclists because it can startle them and cause an accident.", topic: "Bicycles", ref: "Handbook: Bicycles – Don’t Blast Horn", choices: ["True", "False"], correctIndex: 0 },
+    { text: "A person driving near a bicycle may not make a right turn unless it can be made with reasonable safety without interfering with the bicycle.", topic: "Bicycles", ref: "Handbook: Bicycles – Right Turns near Bicycles", choices: ["True", "False"], correctIndex: 0 },
+    { text: "When turning left at an intersection, you must yield to oncoming bicyclists just as you would to oncoming motorists.", topic: "Bicycles", ref: "Handbook: Bicycles – Left‑Turn Conflicts", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Bicyclists may use the full lane when needed for safety (e.g., to avoid hazards or when the lane is too narrow to share).", topic: "Bicycles", ref: "Handbook: Bicycles – Lane Positioning / Command the Lane", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Drivers should anticipate bicycle movements and watch for hand signals indicating left, right, or slowing/stopping.", topic: "Bicycles", ref: "Handbook: Bicycles – Hand Signals & Anticipation", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Before turning or opening a car door, look carefully for bicyclists, whose smaller profile can be easy to miss.", topic: "Bicycles", ref: "Handbook: Bicycles – Visibility / Door Zone", choices: ["True", "False"], correctIndex: 0 }
+  ];
+
+  // Cap to 50 after shuffling.
+  function pickQuestions(qs) {
+    const shuffled = shuffle(qs.slice());
+    if (shuffled.length > 50) shuffled.length = 50;
+    return shuffled;
+  }
+
+  // ===== Build UI =====
+  function renderQuestions(container) {
+    container.innerHTML = "";
+    const qs = pickQuestions(QUESTIONS);
+
+    qs.forEach((q, qi) => {
+      const li = document.createElement("li");
+      li.className = "question";
+
+      const qText = document.createElement("div");
+      qText.className = "q-text";
+      qText.textContent = q.text;
+      // if (q.topic) {
+      //   const badge = document.createElement("span");
+      //   badge.className = "topic";
+      //   badge.textContent = q.topic;
+      //   qText.appendChild(document.createTextNode(" "));
+      //   qText.appendChild(badge);
+      // }
+
+      const choicesBox = document.createElement("div");
+      choicesBox.className = "choices";
+
+      const name = `q_${qi}`;
+      // Shuffle choices per question
+      const choiceObjs = shuffle(toChoiceObjects(q));
+      choiceObjs.forEach((c, ci) => {
+        const id = `${name}_${ci}`;
+        const lab = document.createElement("label");
+        const inp = document.createElement("input");
+        inp.type = "radio";
+        inp.name = name;
+        inp.value = c.text;
+        inp.dataset.correct = c.correct ? "1" : "0";
+        inp.id = id;
+        lab.setAttribute("for", id);
+        lab.appendChild(inp);
+        lab.appendChild(document.createTextNode(" " + c.text));
+        choicesBox.appendChild(lab);
+      });
+
+      const cite = document.createElement("div");
+      cite.className = "citation hidden";
+      cite.textContent = `Handbook citation: ${q.ref}`;
+
+      li.appendChild(qText);
+      li.appendChild(choicesBox);
+      li.appendChild(cite);
+      container.appendChild(li);
+    });
+  }
+
+  function grade() {
+    const items = Array.from(document.querySelectorAll(".question"));
+    let correct = 0;
+    const missed = [];
+
+    items.forEach((item, idx) => {
+      item.classList.remove("correct", "incorrect");
+      const selected = item.querySelector("input[type=radio]:checked");
+      const cite = item.querySelector(".citation");
+      cite.classList.add("hidden");
+
+      if (!selected) {
+        item.classList.add("incorrect");
+        cite.classList.remove("hidden");
+        missed.push(idx + 1);
+        return;
+      }
+      const isCorrect = selected.dataset.correct === "1";
+      if (isCorrect) {
+        item.classList.add("correct");
+        correct++;
+      } else {
+        item.classList.add("incorrect");
+        cite.classList.remove("hidden");
+        missed.push(idx + 1);
+      }
+    });
+
+    const results = document.getElementById("results");
+    const scoreText = document.getElementById("scoreText");
+    const pctText = document.getElementById("pctText");
+    const missedList = document.getElementById("missedList");
+
+    const total = items.length;
+    results.classList.remove("hidden");
+    scoreText.textContent = `Score: ${correct} / ${total}`;
+    pctText.textContent = `Percentage: ${Math.round((correct / total) * 100)}%`;
+
+    if (missed.length) {
+      missedList.innerHTML = `<strong>Questions to review:</strong> ${missed.join(", ")}`;
+    } else {
+      missedList.textContent = "Great work! You got everything correct.";
+    }
+  }
+
+  // ===== Wire up =====
+  document.getElementById("submitBtn").addEventListener("click", grade);
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    renderQuestions(document.getElementById("questionList"));
+    document.getElementById("results").classList.add("hidden");
+  });
+
+  // Initial render
+  renderQuestions(document.getElementById("questionList"));
+  </script>
+</body>
+</html>

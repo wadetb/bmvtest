@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maine BMV Practice Test – Test 3 (60 Questions, Dynamic)</title>
+  <style>
+    :root {
+      --ok: #c8e6c9;
+      --bad: #ffcdd2;
+      --border: #e0e0e0;
+      --text: #222;
+    }
+    body { font-family: system-ui, Arial, sans-serif; color: var(--text); margin: 0; }
+    header { padding: 1.25rem 1rem; background: #f7f7f7; border-bottom: 1px solid var(--border); }
+    main { padding: 1rem; max-width: 900px; margin: auto; }
+    h1 { margin: 0 0 0.25rem 0; font-size: 1.35rem; }
+    p.sub { margin: 0; color: #666; }
+    form { margin-top: 1rem; }
+    ol { padding-left: 1.25rem; }
+    .question { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; margin: 0 0 1rem 0; }
+    .question.correct { background: var(--ok); }
+    .question.incorrect { background: var(--bad); }
+    .q-text { font-weight: 600; margin-bottom: 0.5rem; }
+    .choices label { display: block; margin: 0.2rem 0; cursor: pointer; }
+    .controls { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    button { padding: 0.6rem 1.1rem; font-size: 1rem; cursor: pointer; border-radius: 8px; border: 1px solid #aaa; background: white; }
+    button.primary { background: black; color: white; border-color: black; }
+    .results { margin-top: 1rem; padding: 1rem; border: 2px solid #333; border-radius: 10px; }
+    .hidden { display: none; }
+    .top-actions { margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Maine BMV Practice - Test 3</h1>
+  </header>
+
+  <main>
+    <form id="testForm" novalidate>
+      <div class="top-actions controls">
+        <button id="submitBtnTop" class="primary" type="button">Submit</button>
+        <button id="resetBtnTop" type="button">Reset</button>
+      </div>
+
+      <ol id="questionList"></ol>
+
+      <div class="controls">
+        <button id="submitBtn" class="primary" type="button">Submit</button>
+        <button id="resetBtn" type="button">Reset</button>
+      </div>
+
+      <section id="results" class="results hidden" aria-live="polite">
+        <div id="scoreText"></div>
+        <div id="pctText"></div>
+      </section>
+    </form>
+  </main>
+
+  <script>
+  // ========================
+  // 60 Questions (swap this array to change content)
+  // ========================
+  const QUESTIONS = [
+    // Signs & Signals
+    { text: "A flashing red traffic signal means:", choices: ["Proceed with caution", "Stop, then proceed when safe", "Yield only if other traffic is present", "Signal a left turn"], correctIndex: 1 },
+    { text: "A yellow diamond-shaped sign with a black cross warns of:", choices: ["Hospital ahead", "Railroad crossing", "Intersection ahead", "Detour"], correctIndex: 2 },
+    { text: "A regulatory sign with a red circle and slash means:", choices: ["Mandatory action", "Recommended action", "Prohibited action", "Construction detour"], correctIndex: 2 },
+    { text: "A solid red arrow at a traffic light means:", choices: ["Right turn on red after stop is always allowed", "Stop—no turn permitted until the arrow is green", "Yield to oncoming traffic, then turn", "Proceed if the way is clear"], correctIndex: 1 },
+
+    // Right-of-way
+    { text: "At a four-way stop, right-of-way goes to:", choices: ["Vehicle arriving first", "Vehicle on the left", "Vehicle going straight", "Largest vehicle"], correctIndex: 0 },
+    { text: "When entering a public road from a driveway, you must yield to:", choices: ["Vehicles only", "Pedestrians only", "Both vehicles and pedestrians on the public road", "No one"], correctIndex: 2 },
+    { text: "At an uncontrolled T-intersection, the driver on the terminating road must:", choices: ["Proceed first", "Yield to cross traffic", "Use hazard lights", "Honk and proceed"], correctIndex: 1 },
+    { text: "In a roundabout, vehicles inside the circle:", choices: ["Must yield to entering traffic", "Have the right-of-way", "Always stop for entering traffic", "Have no priority"], correctIndex: 1 },
+
+    // Lane use & passing
+    { text: "A broken yellow centerline means:", choices: ["No passing allowed", "Passing permitted when safe", "Lanes travel in the same direction", "Bicycle lane"], correctIndex: 1 },
+    { text: "You may cross solid double yellow lines:", choices: ["To pass a slow vehicle", "To turn left into a driveway or alley", "To overtake a bicycle", "At any time if clear"], correctIndex: 1 },
+    { text: "On a two-lane road, a car ahead stops to turn left. Passing on the shoulder is:", choices: ["Allowed if paved", "Allowed if traffic is slow", "Never permitted", "Permitted with hazard lights"], correctIndex: 2 },
+    { text: "Before changing lanes, you should:", choices: ["Signal, check mirrors and blind spot", "Honk", "Speed up", "Turn on hazard lights"], correctIndex: 0 },
+
+    // Speed & stopping distance
+    { text: "Total stopping distance is the sum of:", choices: ["Perception + reaction + braking distances", "Reaction + braking only", "Perception + braking only", "Brake fade distance only"], correctIndex: 0 },
+    { text: "When speed doubles, braking distance approximately:", choices: ["Stays the same", "Doubles", "Triples", "Quadruples"], correctIndex: 3 },
+    { text: "A good following distance in ideal conditions at city speeds is the:", choices: ["1-second rule", "2-second rule", "3-second rule", "Car lengths per 10 mph rule"], correctIndex: 2 },
+    { text: "On wet or icy roads you should:", choices: ["Maintain normal following distance", "Increase following distance and slow down smoothly", "Brake hard to test traction", "Use cruise control"], correctIndex: 1 },
+
+    // OUI / alcohol / drugs
+    { text: "In Maine, operating with an alcohol concentration of 0.08 or more is OUI regardless of driving performance.", choices: ["True", "False"], correctIndex: 0 },
+    { text: "For CDL (commercial) drivers in Maine, the per se alcohol limit is:", choices: ["0.08", "0.06", "0.04", "0.02"], correctIndex: 2 },
+    { text: "Under Maine’s implied consent, refusing a chemical test results in:", choices: ["No penalty", "Immediate license suspension separate from any OUI penalties", "Only a warning", "A fine but no suspension"], correctIndex: 1 },
+    { text: "Drivers under 21 are subject to:", choices: ["Same rules as 21+", "Zero tolerance that can suspend license for any measurable alcohol", "Higher limit of 0.10", "No special rules"], correctIndex: 1 },
+    { text: "Marijuana or certain medications can:", choices: ["Improve reaction time", "Cause drowsiness and impair driving", "Eliminate risk of skids", "Guarantee safe driving"], correctIndex: 1 },
+
+    // Sharing the road
+    { text: "When passing a bicyclist in Maine, allow at least:", choices: ["1 foot", "2 feet", "3 feet", "4 feet"], correctIndex: 2 },
+    { text: "Motorcycles are harder to judge because they:", choices: ["Are louder", "Are faster than all cars", "Are smaller and can appear farther away than they are", "Always have right-of-way"], correctIndex: 2 },
+    { text: "Large trucks have bigger blind spots and need:", choices: ["Less time to stop", "Shorter following distances", "More space for turns and stopping", "No turn signals"], correctIndex: 2 },
+    { text: "When following a snowplow at work:", choices: ["Tailgate to draft", "Keep a safe distance; be prepared for sudden stops and flying debris", "Pass on the right", "Use high beams"], correctIndex: 1 },
+
+    // School buses & emergency
+    { text: "On an undivided road, when a school bus flashes red lights, you must:", choices: ["Slow and pass carefully", "Stop only if behind the bus", "Stop regardless of direction of travel", "Change lanes quickly"], correctIndex: 2 },
+    { text: "On a divided roadway with a physical median, a stopped school bus with red lights flashing requires opposing traffic to:", choices: ["Stop until lights stop", "Proceed (opposing traffic separated by a physical median is generally not required to stop)", "Honk and proceed", "Match speed and pass"], correctIndex: 1 },
+    { text: "Approaching an emergency vehicle with lights/sirens, you should:", choices: ["Maintain speed but move left", "Pull to the right and stop clear of intersections", "Stop immediately in lane", "Speed up to clear area"], correctIndex: 1 },
+    { text: "Maine’s Move Over law requires you to:", choices: ["Maintain speed", "Move over a lane if possible or slow to a safe speed", "Stop in your lane", "Turn on high beams"], correctIndex: 1 },
+
+    // Parking & stopping
+    { text: "You may not park:", choices: ["Within an intersection", "On a crosswalk", "In front of a driveway", "All of the above"], correctIndex: 3 },
+    { text: "If you must stop on a roadway due to a breakdown, you should:", choices: ["Stop in lane", "Pull off the road if possible and use hazard lights", "Exit the vehicle and stand in traffic", "Turn off lights at night"], correctIndex: 1 },
+    { text: "On a hill with a curb, parking downhill, you should turn front wheels:", choices: ["Toward the curb", "Away from curb", "Straight", "Doesn’t matter"], correctIndex: 0 },
+    { text: "On a hill with a curb, parking uphill, turn front wheels:", choices: ["Toward the curb", "Away from the curb", "Straight", "Doesn’t matter"], correctIndex: 1 },
+
+    // Pavement markings
+    { text: "A solid white line on the right edge of the roadway indicates:", choices: ["No passing zone", "Edge of the travel lane", "Bike-only lane", "Construction area"], correctIndex: 1 },
+    { text: "Double solid yellow centerlines mean:", choices: ["Passing allowed both ways", "Passing allowed if clear", "No passing either direction", "One-way traffic"], correctIndex: 2 },
+    { text: "A single broken white line separates:", choices: ["Traffic moving in opposite directions", "Traffic moving in the same direction", "HOV lanes", "Road shoulder"], correctIndex: 1 },
+
+    // Vehicle control & emergencies
+    { text: "If your vehicle starts to skid, you should:", choices: ["Brake hard and hold", "Steer in the direction you want the front wheels to go and ease off the accelerator", "Turn away from the skid sharply", "Accelerate hard"], correctIndex: 1 },
+    { text: "If your brakes fail, you should first:", choices: ["Shift to neutral and accelerate", "Pump the brakes, downshift, and use the parking brake gradually", "Shut off the engine and remove the key", "Aim for oncoming traffic"], correctIndex: 1 },
+    { text: "If a tire blows out, you should:", choices: ["Brake immediately and hard", "Grip the wheel, ease off the gas, and steer straight to a safe stop", "Turn quickly to the shoulder", "Accelerate"], correctIndex: 1 },
+    { text: "Hydroplaning risk increases at speeds above about:", choices: ["20 mph", "35 mph", "55 mph", "70 mph"], correctIndex: 1 },
+
+    // Headlights & visibility
+    { text: "Use headlights:", choices: ["From sunset to sunrise and when visibility is poor", "Only on rural roads", "Only when raining", "Only when foggy"], correctIndex: 0 },
+    { text: "When blinded by oncoming high beams, you should:", choices: ["Look toward the right edge of your lane and reduce speed", "Look directly at the lights", "Close your eyes briefly", "Flash high beams repeatedly"], correctIndex: 0 },
+    { text: "Use low beams in fog because:", choices: ["High beams reflect off moisture and reduce visibility", "Low beams are brighter", "Law requires it only at night", "Fog absorbs high beams"], correctIndex: 0 },
+    { text: "If windshield wipers are on due to weather, best practice is to:", choices: ["Turn off headlights to conserve battery", "Use headlights for visibility", "Use high beams in rain", "Ignore other road users"], correctIndex: 1 },
+
+    // Seat belts / child safety
+    { text: "Seat belts are required for:", choices: ["Only drivers", "Only front-seat passengers", "Most occupants; they reduce injury risk", "Only on highways"], correctIndex: 2 },
+    { text: "Child safety seats/boosters should be used:", choices: ["According to child’s age/size per manufacturer and state law", "Only if traveling far", "Only in back seat on highways", "Optional if an adult holds the child"], correctIndex: 0 },
+    { text: "Proper head restraint adjustment helps prevent:", choices: ["Engine stalls", "Whiplash injuries", "Skids", "Tire wear"], correctIndex: 1 },
+
+    // Work zones
+    { text: "In highway work zones you should:", choices: ["Maintain speed", "Be prepared for sudden stops, merge early, and follow signs", "Use high beams", "Ignore flaggers"], correctIndex: 1 },
+    { text: "Fines in work zones are often:", choices: ["Reduced", "Unchanged", "Higher", "Waived"], correctIndex: 2 },
+    { text: "Orange signs and cones indicate:", choices: ["Recreation area", "Construction/maintenance area", "Detour only", "School zone"], correctIndex: 1 },
+
+    // Railroad crossings
+    { text: "At a railroad crossing with flashing lights or gates, you must:", choices: ["Proceed if you don’t see a train", "Stop and wait until the signals stop and it is safe", "Drive around gate if late", "Honk and cross quickly"], correctIndex: 1 },
+    { text: "If you are stopped on the tracks due to traffic ahead, you should:", choices: ["Stay put; the gate protects you", "Back up into traffic", "Wait until there is space on the far side before crossing", "Speed across when gate rises"], correctIndex: 2 },
+    { text: "Expect a second train:", choices: ["Never", "Only on holidays", "Anytime after the first passes", "Only at night"], correctIndex: 2 },
+
+    // Distractions & drowsiness
+    { text: "Distracted driving includes:", choices: ["Texting, dialing, eating, adjusting navigation", "Only texting", "Only phone calls", "None of these"], correctIndex: 0 },
+    { text: "If you feel drowsy while driving, the safest action is to:", choices: ["Roll down the window and keep going", "Drink coffee and continue", "Pull over to a safe place and rest", "Turn up the radio"], correctIndex: 2 },
+    { text: "Under 18 in Maine using mobile devices while driving:", choices: ["Permitted hands-free", "Prohibited by law", "Allowed only on highways", "Allowed if supervised"], correctIndex: 1 },
+
+    // Insurance / registration / title
+    { text: "Maine law requires drivers to carry:", choices: ["Collision insurance only", "Liability insurance", "No insurance", "Comprehensive insurance only"], correctIndex: 1 },
+    { text: "A vehicle title is:", choices: ["Proof of registration", "Legal document identifying ownership", "Insurance card", "License plate receipt"], correctIndex: 1 },
+    { text: "Driving without a valid inspection sticker may result in:", choices: ["A warning only", "A traffic infraction and fine", "Jail", "No penalty"], correctIndex: 1 },
+
+    // Space management / scanning
+    { text: "You should scan the road ahead at least:", choices: ["1–2 seconds", "5–8 seconds", "12–15 seconds", "30–60 seconds"], correctIndex: 2 },
+    { text: "When being tailgated, you should:", choices: ["Brake-check the driver", "Increase following distance ahead and allow them to pass when safe", "Speed up to get away", "Ignore it"], correctIndex: 1 },
+    { text: "When merging onto a highway, you should:", choices: ["Stop at the end of the ramp", "Match speed of traffic and merge when safe", "Signal only after you merge", "Use hazard lights"], correctIndex: 1 },
+
+    // Intersections / turns
+    { text: "Right turn on red is allowed after a complete stop unless:", choices: ["A sign prohibits it or there is a red arrow", "You are in the right lane", "No pedestrians are present", "You already stopped once"], correctIndex: 0 },
+    { text: "Before turning left, you should yield to:", choices: ["Oncoming traffic and pedestrians", "Vehicles behind you only", "Vehicles on your left only", "No one; you have priority"], correctIndex: 0 },
+    { text: "A two-way left-turn lane (center lane with arrows) is for:", choices: ["Passing vehicles", "Merging into traffic", "Left turns from either direction", "Parking"], correctIndex: 2 },
+
+    // Vehicle basics
+    { text: "Tires should be inflated to:", choices: ["Any pressure that feels firm", "The pressure on the tire’s sidewall max", "Manufacturer’s recommended pressure on the driver door/jamb label", "Half the max for comfort"], correctIndex: 2 },
+    { text: "Under-inflated tires can:", choices: ["Improve stopping distance", "Increase stopping distance and reduce fuel economy", "Eliminate hydroplaning", "Have no effect"], correctIndex: 1 },
+    { text: "ABS braking technique on most vehicles is:", choices: ["Pump the brakes rapidly", "Firm, continuous pressure while steering normally", "Release brakes and downshift only", "Use parking brake"], correctIndex: 1 },
+
+    // Night/winter driving
+    { text: "At night, you should dim high beams when following another vehicle within about:", choices: ["100 feet", "200 feet", "300 feet", "500 feet"], correctIndex: 3 },
+    { text: "On snow/ice, you should accelerate and brake:", choices: ["Suddenly", "Gently and gradually", "Normally", "With cruise control"], correctIndex: 1 },
+    { text: "Black ice is:", choices: ["Easily visible", "A thin, nearly invisible layer of ice; slow down", "Only found in parking lots", "Not slippery"], correctIndex: 1 },
+
+    // Misc / trickier items
+    { text: "If a traffic signal is out (dark) at an intersection, you should treat it as:", choices: ["A green light", "A yield sign", "An all-way stop", "Proceed for main road only"], correctIndex: 2 },
+    { text: "Backing up on an expressway ramp is:", choices: ["Acceptable if you missed your exit", "Illegal and extremely dangerous", "Allowed with hazard lights", "Safer than proceeding to the next exit"], correctIndex: 1 },
+    { text: "If you miss your exit on a highway, you should:", choices: ["Stop and back up on the shoulder", "Make a U-turn across the median", "Go to the next exit and re-route", "Stop in the gore area"], correctIndex: 2 }
+  ];
+
+  // ===== Utility: Build and wire up the test =====
+  function renderQuestions(container) {
+    container.innerHTML = ""; // clear
+    QUESTIONS.forEach((q, i) => {
+      const li = document.createElement("li");
+      li.className = "question";
+      li.dataset.qindex = String(i);
+
+      const p = document.createElement("p");
+      p.className = "q-text";
+      p.textContent = `${i + 1}. ${q.text}`;
+      li.appendChild(p);
+
+      const choicesWrap = document.createElement("div");
+      choicesWrap.className = "choices";
+
+      q.choices.forEach((choiceText, ci) => {
+        const id = `q${i}_opt${ci}`;
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = `q${i}`;
+        input.value = String(ci);
+        input.id = id;
+
+        const span = document.createElement("span");
+        span.textContent = " " + choiceText;
+
+        label.appendChild(input);
+        label.appendChild(span);
+        choicesWrap.appendChild(label);
+      });
+
+      li.appendChild(choicesWrap);
+      container.appendChild(li);
+    });
+  }
+
+  function gradeTest(formEl, listEl, resultsEl, scoreTextEl, pctTextEl) {
+    // Clear prior state
+    listEl.querySelectorAll(".question").forEach(q => q.classList.remove("correct", "incorrect"));
+
+    let correct = 0;
+    const total = QUESTIONS.length;
+
+    QUESTIONS.forEach((q, i) => {
+      const inputs = formEl.querySelectorAll(`input[name="q${i}"]`);
+      const container = inputs[0].closest(".question");
+      const checked = formEl.querySelector(`input[name="q${i}"]:checked`);
+      const selectedIndex = checked ? Number(checked.value) : -1;
+
+      if (selectedIndex === q.correctIndex) {
+        container.classList.add("correct");
+        correct += 1;
+      } else {
+        container.classList.add("incorrect");
+      }
+    });
+
+    const pct = ((correct / total) * 100).toFixed(1);
+    scoreTextEl.textContent = `Correct: ${correct} / ${total} | Incorrect: ${total - correct}`;
+    pctTextEl.textContent = `Score: ${pct}%`;
+    resultsEl.classList.remove("hidden");
+  }
+
+  function resetTest(formEl, listEl, resultsEl) {
+    // Clear selections
+    const checked = formEl.querySelectorAll('input[type="radio"]:checked');
+    checked.forEach(el => (el.checked = false));
+    // Clear highlighting
+    listEl.querySelectorAll(".question").forEach(q => q.classList.remove("correct", "incorrect"));
+    // Hide results
+    resultsEl.classList.add("hidden");
+  }
+
+  // ===== Init
+  (function init() {
+    const form = document.getElementById("testForm");
+    const list = document.getElementById("questionList");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const submitBtnTop = document.getElementById("submitBtnTop");
+    const resetBtnTop = document.getElementById("resetBtnTop");
+    const results = document.getElementById("results");
+    const scoreText = document.getElementById("scoreText");
+    const pctText = document.getElementById("pctText");
+
+    renderQuestions(list);
+
+    const doGrade = () => gradeTest(form, list, results, scoreText, pctText);
+    const doReset = () => { resetTest(form, list, results); submitBtn.focus(); };
+
+    submitBtn.addEventListener("click", doGrade);
+    resetBtn.addEventListener("click", doReset);
+    submitBtnTop.addEventListener("click", doGrade);
+    resetBtnTop.addEventListener("click", doReset);
+  })();
+  </script>
+</body>
+</html>

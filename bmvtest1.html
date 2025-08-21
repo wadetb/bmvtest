@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maine BMV Practice Test (Law Focus) – Dynamic</title>
+  <style>
+    :root {
+      --ok: #c8e6c9;
+      --bad: #ffcdd2;
+      --border: #e0e0e0;
+      --text: #222;
+    }
+    body { font-family: system-ui, Arial, sans-serif; color: var(--text); margin: 0; }
+    header { padding: 1.25rem 1rem; background: #f7f7f7; border-bottom: 1px solid var(--border); }
+    main { padding: 1rem; max-width: 900px; margin: auto; }
+    h1 { margin: 0 0 0.25rem 0; font-size: 1.35rem; }
+    p.sub { margin: 0; color: #666; }
+    form { margin-top: 1rem; }
+    ol { padding-left: 1.25rem; }
+    .question { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; margin: 0 0 1rem 0; }
+    .question.correct { background: var(--ok); }
+    .question.incorrect { background: var(--bad); }
+    .q-text { font-weight: 600; margin-bottom: 0.5rem; }
+    .choices label { display: block; margin: 0.2rem 0; cursor: pointer; }
+    .controls { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    button { padding: 0.6rem 1.1rem; font-size: 1rem; cursor: pointer; border-radius: 8px; border: 1px solid #aaa; background: white; }
+    button.primary { background: black; color: white; border-color: black; }
+    .results { margin-top: 1rem; padding: 1rem; border: 2px solid #333; border-radius: 10px; }
+    .hidden { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Maine BMV Practice - Test 1</h1>
+  </header>
+
+  <main>
+    <form id="testForm" novalidate>
+      <ol id="questionList"></ol>
+
+      <div class="controls">
+        <button id="submitBtn" class="primary" type="button">Submit</button>
+        <button id="resetBtn" type="button">Reset</button>
+      </div>
+
+      <section id="results" class="results hidden" aria-live="polite">
+        <div id="scoreText"></div>
+        <div id="pctText"></div>
+      </section>
+    </form>
+  </main>
+
+  <script>
+  // ========================
+  // Swap this array to change content
+  // ========================
+  const QUESTIONS = [
+    {
+      text: "Within how many days must a new resident surrender their out-of-state license and apply for a Maine driver’s license?",
+      choices: ["10 days", "30 days", "60 days", "90 days"],
+      correctIndex: 1
+    },
+    {
+      text: "To whom must a driver with a learner’s permit be accompanied while driving in Maine?",
+      choices: [
+        "Any licensed driver over age 18",
+        "A licensed driver over age 20 who has held a license for at least 2 years and riding in the adjacent seat",
+        "Any licensed driver with more than a year of driving experience",
+        "A licensed driver over age 25 with no restrictions"
+      ],
+      correctIndex: 1
+    },
+    {
+      text: "What is the minimum age to obtain a learner’s permit in Maine?",
+      choices: ["14", "15", "16", "17"],
+      correctIndex: 1
+    },
+    {
+      text: "Is use of a mobile phone or handheld electronic device allowed while driving for drivers under age 18?",
+      choices: ["Yes, hands-free only", "Yes, any use is allowed", "No, all use is prohibited", "Only if driving with a permit holder over age 20"],
+      correctIndex: 2
+    },
+    {
+      text: "Maine licenses are classified into how many general classes?",
+      choices: ["2", "3", "4", "5"],
+      correctIndex: 1
+    },
+    {
+      text: "What must a motor vehicle operator have when driving in Maine?",
+      choices: ["Liability insurance", "Collision insurance only", "Comprehensive insurance only", "No insurance is required"],
+      correctIndex: 0
+    },
+    {
+      text: "You must notify the BMV within how many days if you change your name or address?",
+      choices: ["10 days", "15 days", "30 days", "60 days"],
+      correctIndex: 2
+    },
+    {
+      text: "At a four-way stop, who has the right-of-way?",
+      choices: ["The driver who reaches the intersection first", "The driver on the left", "The driver on the right", "The driver going straight"],
+      correctIndex: 0
+    },
+    {
+      text: "Who must you yield to when entering from a private driveway onto a public way?",
+      choices: ["Any vehicle or pedestrian on the public way", "Only vehicles", "Only pedestrians", "No one"],
+      correctIndex: 0
+    },
+    {
+      text: "When an emergency vehicle is approaching with lights and siren, what must you do?",
+      choices: ["Slow down and move in any direction", "Continue if you’re on a main road", "Pull over to the right and stop clear of intersections", "Stop immediately wherever you are"],
+      correctIndex: 2
+    },
+    {
+      text: "Maine law requires at least how much clearance when passing a bicyclist?",
+      choices: ["1 foot", "2 feet", "3 feet", "4 feet"],
+      correctIndex: 2
+    },
+    {
+      text: "Is it lawful to drive through a parking area to avoid obeying a traffic control device?",
+      choices: ["Yes", "No", "Yes, if there’s no traffic", "Only in emergencies"],
+      correctIndex: 1
+    },
+    {
+      text: "What is the penalty range for failing to yield to a visually impaired pedestrian?",
+      choices: ["$10–$100 fine", "$50–$1,000 fine", "Jail time only", "No penalty"],
+      correctIndex: 1
+    },
+    {
+      text: "If convicted of operating under the influence, what is one mandatory consequence?",
+      choices: ["You lose your license for at least one year", "No license suspension", "Only a fine", "Community service only"],
+      correctIndex: 0
+    },
+    {
+      text: "To have your driving privilege revoked indefinitely, a criminal offense must involve a motor vehicle and be what kind of offense?",
+      choices: ["Parking violation", "Substantial criminal offense such as assault or reckless conduct", "Speeding only", "Equipment violation"],
+      correctIndex: 1
+    },
+    {
+      text: "Who can request suspension of the license or instruction permit of a minor?",
+      choices: ["A parent or guardian", "The minor’s school", "Anyone may request it", "Only another minor"],
+      correctIndex: 0
+    },
+    {
+      text: "Who may require you to wear corrective lenses while driving?",
+      choices: ["Maine Secretary of State", "Your doctor only", "Any police officer", "No one"],
+      correctIndex: 0
+    },
+    {
+      text: "Who may suspend your license if you fail to appear in court or pay a fine related to a motor vehicle summons?",
+      choices: ["Municipal judge only", "Secretary of State (BMV)", "Any law enforcement officer", "Your insurance company"],
+      correctIndex: 1
+    },
+    {
+      text: "What can happen if you drive without a valid inspection sticker?",
+      choices: ["Only a warning", "A traffic infraction with a fine ($50, $100, or $150 depending on offense)", "Jail time only", "No penalty"],
+      correctIndex: 1
+    },
+    {
+      text: "What is a “title” in motor vehicle terms?",
+      choices: ["The sticker on your license plate", "Legal document identifying ownership of the vehicle", "The driver’s license itself", "The registration receipt"],
+      correctIndex: 1
+    }
+  ];
+
+  // ===== Utility: Build and wire up the test =====
+  function renderQuestions(container) {
+    container.innerHTML = ""; // clear
+    QUESTIONS.forEach((q, i) => {
+      const li = document.createElement("li");
+      li.className = "question";
+      li.dataset.qindex = String(i);
+
+      const p = document.createElement("p");
+      p.className = "q-text";
+      p.textContent = `${i + 1}. ${q.text}`;
+      li.appendChild(p);
+
+      const choicesWrap = document.createElement("div");
+      choicesWrap.className = "choices";
+
+      q.choices.forEach((choiceText, ci) => {
+        const id = `q${i}_opt${ci}`;
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = `q${i}`;
+        input.value = String(ci);
+        input.id = id;
+
+        const span = document.createElement("span");
+        span.textContent = " " + choiceText;
+
+        label.appendChild(input);
+        label.appendChild(span);
+        choicesWrap.appendChild(label);
+      });
+
+      li.appendChild(choicesWrap);
+      container.appendChild(li);
+    });
+  }
+
+  function gradeTest(formEl, listEl, resultsEl, scoreTextEl, pctTextEl) {
+    // Clear prior state
+    listEl.querySelectorAll(".question").forEach(q => q.classList.remove("correct", "incorrect"));
+
+    let correct = 0;
+    const total = QUESTIONS.length;
+
+    QUESTIONS.forEach((q, i) => {
+      const inputs = formEl.querySelectorAll(`input[name="q${i}"]`);
+      const container = inputs[0].closest(".question");
+      const checked = formEl.querySelector(`input[name="q${i}"]:checked`);
+      const selectedIndex = checked ? Number(checked.value) : -1;
+
+      if (selectedIndex === q.correctIndex) {
+        container.classList.add("correct");
+        correct += 1;
+      } else {
+        container.classList.add("incorrect");
+      }
+    });
+
+    const pct = ((correct / total) * 100).toFixed(1);
+    scoreTextEl.textContent = `Correct: ${correct} / ${total} | Incorrect: ${total - correct}`;
+    pctTextEl.textContent = `Score: ${pct}%`;
+    resultsEl.classList.remove("hidden");
+  }
+
+  function resetTest(formEl, listEl, resultsEl) {
+    // Clear selections
+    const checked = formEl.querySelectorAll('input[type="radio"]:checked');
+    checked.forEach(el => (el.checked = false));
+    // Clear highlighting
+    listEl.querySelectorAll(".question").forEach(q => q.classList.remove("correct", "incorrect"));
+    // Hide results
+    resultsEl.classList.add("hidden");
+  }
+
+  // ===== Init
+  (function init() {
+    const form = document.getElementById("testForm");
+    const list = document.getElementById("questionList");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const results = document.getElementById("results");
+    const scoreText = document.getElementById("scoreText");
+    const pctText = document.getElementById("pctText");
+
+    renderQuestions(list);
+
+    submitBtn.addEventListener("click", () => {
+      gradeTest(form, list, results, scoreText, pctText);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      resetTest(form, list, results);
+      // Move focus for accessibility
+      submitBtn.focus();
+    });
+  })();
+  </script>
+</body>
+</html>

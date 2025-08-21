@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maine BMV Practice Test – Test 5 (Randomized, 100 Qs with Citations)</title>
+  <style>
+    :root {
+      --ok: #c8e6c9;
+      --bad: #ffcdd2;
+      --border: #e0e0e0;
+      --text: #222;
+      --muted: #666;
+    }
+    body { font-family: system-ui, Arial, sans-serif; color: var(--text); margin: 0; }
+    header { padding: 1.25rem 1rem; background: #f7f7f7; border-bottom: 1px solid var(--border); }
+    main { padding: 1rem; max-width: 1000px; margin: auto; }
+    h1 { margin: 0 0 0.25rem 0; font-size: 1.35rem; }
+    p.sub { margin: 0; color: #666; }
+    form { margin-top: 1rem; }
+    ol { padding-left: 1.25rem; }
+    .question { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; margin: 0 0 1rem 0; }
+    .question.correct { background: var(--ok); }
+    .question.incorrect { background: var(--bad); }
+    .q-text { font-weight: 600; margin-bottom: 0.5rem; }
+    .choices label { display: block; margin: 0.2rem 0; cursor: pointer; }
+    .controls { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    button { padding: 0.6rem 1.1rem; font-size: 1rem; cursor: pointer; border-radius: 8px; border: 1px solid #aaa; background: white; }
+    button.primary { background: black; color: white; border-color: black; }
+    .results { margin-top: 1rem; padding: 1rem; border: 2px solid #333; border-radius: 10px; }
+    .hidden { display: none; }
+    .small { font-size: .9rem; color: #555; }
+    .citation { margin-top: .4rem; font-size: .9rem; color: var(--muted); }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Maine BMV Practice – Test 5</h1>
+    <p class="sub">100 questions • Focus on Maine law & exam‑likely topics • Randomized questions and choices • Each incorrect shows a handbook citation</p>
+  </header>
+
+  <main>
+    <form id="testForm" novalidate>
+      <ol id="questionList"></ol>
+
+      <div class="controls">
+        <button id="submitBtn" class="primary" type="button">Submit</button>
+        <button id="resetBtn" type="button">Reset</button>
+      </div>
+
+      <section id="results" class="results hidden" aria-live="polite">
+        <div id="scoreText"></div>
+        <div id="pctText"></div>
+        <div id="missedList" class="small"></div>
+      </section>
+      <p class="small muted">Source: Maine Motorist Handbook (latest available). Citations reference the most relevant section heading/topic.</p>
+    </form>
+  </main>
+
+  <script>
+  // Utility: Fisher–Yates shuffle
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // Questions with inline handbook refs (ref field).
+  // NOTE: Order will be randomized on render; choices randomized per question.
+  // If you add more than 100, only the first 100 after shuffle will be used.
+  const QUESTIONS = [
+    // Licensing, permits, age, provisional
+    { text: "Driving in Maine is a legal privilege that can be withdrawn for unsafe behavior.", ref: "Handbook: Licensing & Your Responsibilities", choices: ["True", "False"], correctIndex: 0 },
+    { text: "New residents with a valid out-of-state license must apply for a Maine license within:", ref: "Handbook: New Maine Residents / Licensing", choices: ["10 days", "30 days", "60 days", "90 days"], correctIndex: 1 },
+    { text: "A person under 18 who is licensed in Maine may NOT between 12 a.m. and 5 a.m., carry non‑family passengers, or use a handheld device during the first:", ref: "Handbook: Junior Operator Restrictions", choices: ["90 days", "180 days", "270 days", "1 year"], correctIndex: 2 },
+    { text: "For applicants under 21, the first license issued is provisional for:", ref: "Handbook: Provisional License", choices: ["6 months", "1 year", "2 years", "Until age 21"], correctIndex: 2 },
+    { text: "A licensed driver accompanying a learner’s permit holder must be at least ___ years old and have held a valid license for ___ years.", ref: "Handbook: Learner’s Permit", choices: ["18 / 1", "20 / 2", "21 / 1", "25 / 3"], correctIndex: 1 },
+    { text: "School bus license applicants must be at least:", ref: "Handbook: School Bus Operator Requirements", choices: ["18 with 1 year driving", "19 with 2 years driving", "21 with 1 year driving and no OUI within 10 years", "21 with 3 years driving"], correctIndex: 2 },
+    { text: "Which statement about altering or loaning your driver’s license is correct?", ref: "Handbook: Fraud/Unlawful Use of License", choices: ["Allowed if nobody is harmed", "Only a civil infraction", "Unlawful and can result in suspension", "Permitted in emergencies"], correctIndex: 2 },
+    { text: "A person who fails to appear in court or pay a related fine for a traffic citation is subject to:", ref: "Handbook: Failure to Pay/Appear – Compliance", choices: ["Warning only", "Mandatory license suspension until resolved", "Community service", "Points but no suspension"], correctIndex: 1 },
+    { text: "The Secretary of State may require you to appear for an examination or hearing even after you have a license.", ref: "Handbook: Re-examination / Hearings", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Which license class covers most non‑commercial passenger vehicles?", ref: "Handbook: License Classes", choices: ["Class A", "Class B", "Class C", "Class D"], correctIndex: 2 },
+
+    // Registration, title, insurance, inspection
+    { text: "Before first registering a vehicle in Maine, you must complete a Use Tax Certificate to determine any sales/use tax due.", ref: "Handbook: Registration / Use Tax", choices: ["True", "False"], correctIndex: 0 },
+    { text: "After moving to Maine, you must apply for Maine vehicle registration within:", ref: "Handbook: New Maine Residents / Registration", choices: ["10 days", "30 days", "45 days", "60 days"], correctIndex: 1 },
+    { text: "Maine law requires every owner and operator to maintain liability insurance and present evidence when requested by an officer.", ref: "Handbook: Insurance / Financial Responsibility", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Failure to produce evidence of insurance when required can result in:", ref: "Handbook: SR‑22 / Suspensions for No Insurance", choices: ["A verbal warning only", "SR‑22 financial responsibility filing and license/registration suspension", "Vehicle impound without penalties", "Points only"], correctIndex: 1 },
+    { text: "All Maine‑registered motor vehicles must pass a safety inspection:", ref: "Handbook: Inspecting Your Motor Vehicle", choices: ["Every 6 months", "Once a year at an official station", "Every 2 years", "Only before sale"], correctIndex: 1 },
+    { text: "Which vehicle does NOT require a Maine title under the title law?", ref: "Handbook: Title Law – Exceptions", choices: ["A 10‑year‑old sedan", "A motorcycle with 250 cc engine", "A 1,500‑lb trailer", "A 3,500‑lb trailer"], correctIndex: 1 },
+    { text: "Where should you keep the vehicle’s certificate of title?", ref: "Handbook: Title – Safekeeping", choices: ["Glove compartment", "With the registration", "At home in a safe place", "In the trunk"], correctIndex: 2 },
+    { text: "Acceptable insurance evidence includes:", ref: "Handbook: Insurance Proof Requirements", choices: ["Handwritten note", "Insurance card, binder, or policy summary with coverage details and dates", "Photo of any policy from any state", "Registration alone"], correctIndex: 1 },
+    { text: "A police officer may conduct a vehicle safety inspection at any time in Maine.", ref: "Handbook: Safety Inspections – Law", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Minimum tire tread for most passenger vehicles to pass inspection is at least:", ref: "Handbook: Inspection – Tires", choices: ["1/32 inch", "2/32 inch", "3/32 inch", "4/32 inch"], correctIndex: 1 },
+
+    // Equipment standards (inspection list highlights)
+    { text: "Your foot brake must be able to stop the vehicle within ______ when traveling 20 mph.", ref: "Handbook: Inspection – Brakes", choices: ["20 feet", "25 feet", "30 feet", "40 feet"], correctIndex: 2 },
+    { text: "The horn must be audible from at least:", ref: "Handbook: Inspection – Horn", choices: ["50 feet", "100 feet", "150 feet", "200 feet"], correctIndex: 3 },
+    { text: "Which item is specifically checked during inspection?", ref: "Handbook: Inspection – Defroster", choices: ["Cup holders", "Defroster that blows heated air on the windshield", "Seat warmers", "Tinted license plate cover"], correctIndex: 1 },
+    { text: "For vehicles 10,000 lbs GVW and above (commercial), the minimum tread depth requirement is typically:", ref: "Handbook: Inspection – Tires (Commercial)", choices: ["2/32 inch", "4/32 inch", "5/32 inch", "6/32 inch"], correctIndex: 1 },
+
+    // Demerit points & suspensions
+    { text: "A warning is issued at ___ demerit points; at ___ points or more your license will be suspended.", ref: "Handbook: Point System / Suspensions", choices: ["4 / 8", "6 / 12", "8 / 14", "10 / 16"], correctIndex: 1 },
+    { text: "Demerit points are erased from your record when they become:", ref: "Handbook: Point System – Expiration", choices: ["6 months old", "1 year old", "18 months old", "2 years old"], correctIndex: 1 },
+    { text: "Passing a stopped school bus with red lights flashing may result in a suspension period of:", ref: "Handbook: School Bus – Penalties", choices: ["15 days", "30 days", "60 days", "90 days"], correctIndex: 1 },
+    { text: "Eluding a police officer by reckless high‑speed driving is classified as:", ref: "Handbook: Eluding an Officer", choices: ["Traffic infraction", "Class E crime", "Class C crime (more severe if injuries occur)", "Only a civil violation"], correctIndex: 2 },
+    { text: "Using false identification to obtain liquor (under 21) carries license suspension and:", ref: "Handbook: Alcohol Violations – Minors", choices: ["No points", "Six demerit points", "Twelve demerit points", "Points only upon third offense"], correctIndex: 1 },
+    { text: "Three suspensions within three years may result in an additional suspension up to:", ref: "Handbook: Repeat Offender Suspensions", choices: ["30 days", "60 days", "90 days", "120 days"], correctIndex: 3 },
+
+    // OUI / Alcohol laws
+    { text: "Operating with an alcohol level of 0.08 or more is a criminal OUI in Maine.", ref: "Handbook: OUI – Legal Limit", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Under Maine’s Implied Consent law, refusing a chemical test results in:", ref: "Handbook: Implied Consent / Refusal", choices: ["No penalty unless convicted later", "Immediate administrative suspension (up to six years possible)", "Only a fine", "Vehicle impound only"], correctIndex: 1 },
+    { text: "Administrative suspension for refusal remains even if you are later found not guilty of OUI.", ref: "Handbook: Implied Consent – Administrative Suspension", choices: ["True", "False"], correctIndex: 0 },
+    { text: "For a first OUI conviction with BrAC 0.08–0.14, penalties include at least:", ref: "Handbook: OUI – First Offense Penalties", choices: ["$200 fine and warning", "$500 fine, 150‑day suspension, reinstatement fee, and program", "Jail only", "Suspension only"], correctIndex: 1 },
+    { text: "Aggravating factors (e.g., BrAC ≥ 0.15, 30+ mph over limit, eluding, refusal, or passenger under 21) on a first OUI carry at least:", ref: "Handbook: OUI – Aggravating Factors", choices: ["No extra penalty", "48 hours jail (96 hours if refusal) plus other penalties", "Only added fine", "Community service only"], correctIndex: 1 },
+    { text: "There are provisions for a work or limited license during the minimum OUI suspension period.", ref: "Handbook: OUI – Limited/Work License", choices: ["True", "False"], correctIndex: 1 },
+    { text: "After an OUI conviction, a reinstated license is conditional (zero alcohol). After a first conviction, the conditional period is:", ref: "Handbook: OUI – Conditional License", choices: ["3 months", "6 months", "1 year", "2 years"], correctIndex: 2 },
+    { text: "An additional suspension of ____ days must be added to OUI/refusal if a passenger under 21 was in the vehicle.", ref: "Handbook: OUI – Minor Passenger Enhancement", choices: ["90", "180", "275", "365"], correctIndex: 2 },
+    { text: "Under 21 drivers in Maine are subject to zero tolerance for alcohol.", ref: "Handbook: Under‑21 Alcohol Laws", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Alcohol begins to impair driving ability at:", ref: "Handbook: Alcohol Effects on Driving", choices: ["0.02 BrAC", "0.05 BrAC", "0.08 BrAC", "Only over 0.10 BrAC"], correctIndex: 0 },
+    { text: "Which is true about sobering up?", ref: "Handbook: Alcohol – Only Time Works", choices: ["Coffee speeds it up", "Cold showers speed it up", "Only time eliminates alcohol from the body", "Exercise removes alcohol quickly"], correctIndex: 2 },
+
+    // Electronic devices / distraction
+    { text: "A person under 18 is prohibited from operating a motor vehicle while using a mobile telephone or handheld device.", ref: "Handbook: Junior Operator – Distractions", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Texting while driving is considered one of the most dangerous distractions observed in studies.", ref: "Handbook: Distracted Driving", choices: ["True", "False"], correctIndex: 0 },
+
+    // Right-of-way & intersections
+    { text: "At an uncontrolled intersection, yield to:", ref: "Handbook: Right‑of‑Way – Uncontrolled Intersections", choices: ["Vehicles on your left", "Vehicles on your right", "Vehicles behind you", "Whoever honks first"], correctIndex: 1 },
+    { text: "When turning left at an intersection, you must yield to:", ref: "Handbook: Right‑of‑Way – Left Turns", choices: ["Oncoming traffic and pedestrians", "Only larger vehicles", "Only emergency vehicles", "No one if you have entered the intersection"], correctIndex: 0 },
+    { text: "At four‑way stops, if two vehicles arrive at the same time, the vehicle on the ______ has the right‑of‑way.", ref: "Handbook: Right‑of‑Way – Four‑Way Stops", choices: ["Left", "Right", "Heavier vehicle", "Vehicle turning left"], correctIndex: 1 },
+    { text: "You may turn right on red after stopping unless:", ref: "Handbook: Signals – Right on Red", choices: ["Cross traffic is heavy", "A sign prohibits it or the signal is a steady red arrow", "You are in a city", "A pedestrian is present anywhere"], correctIndex: 1 },
+    { text: "When entering a main road from a driveway or private road:", ref: "Handbook: Right‑of‑Way – Driveways", choices: ["You have right‑of‑way", "Yield to traffic and pedestrians already on the road/sidewalk", "Honk and enter", "Stop only if signed"], correctIndex: 1 },
+    { text: "A roundabout rule: vehicles already in the circle have the right‑of‑way.", ref: "Handbook: Roundabouts", choices: ["True", "False"], correctIndex: 0 },
+
+    // School buses, emergency vehicles, RR crossings
+    { text: "On an undivided roadway, you must stop for a school bus with flashing red lights, regardless of direction.", ref: "Handbook: School Buses – Stopping", choices: ["True", "False"], correctIndex: 0 },
+    { text: "On a road separated by a physical median, opposing traffic must stop for a school bus with red lights.", ref: "Handbook: School Buses – Divided Highway Rule", choices: ["Always", "No, opposing traffic generally need not stop", "Only during daylight", "Only if speed limit ≤ 35 mph"], correctIndex: 1 },
+    { text: "Maine’s Move Over law requires:", ref: "Handbook: Move Over Law", choices: ["Speeding up to pass quickly", "Moving over a lane if possible, or slowing to a safe speed when passing stopped emergency/service vehicles with flashing lights", "Stopping in lane until directed", "Sounding horn while passing"], correctIndex: 1 },
+    { text: "Approaching a railroad crossing, you should:", ref: "Handbook: Railroad Crossings", choices: ["Accelerate to clear tracks", "Rely on the vehicle ahead", "Slow, look, and listen; be prepared to stop if a train is approaching", "Shift to neutral and coast"], correctIndex: 2 },
+
+    // Speed management, following distance, stopping
+    { text: "Total stopping distance is:", ref: "Handbook: Stopping Distance Components", choices: ["Perception + reaction + braking distance", "Reaction distance only", "Braking distance only", "Perception distance only"], correctIndex: 0 },
+    { text: "When speed doubles, braking distance approximately:", ref: "Handbook: Stopping Distance at Different Speeds", choices: ["Doubles", "Triples", "Quadruples", "Stays the same"], correctIndex: 2 },
+    { text: "In ideal urban conditions, a good minimum following distance is the:", ref: "Handbook: Following Distance", choices: ["1‑second rule", "2‑second rule", "3‑second rule", "Fixed car‑length rule"], correctIndex: 2 },
+    { text: "On wet/icy roads you should:", ref: "Handbook: Winter / Adverse Conditions", choices: ["Keep same following distance", "Reduce following distance", "Increase following distance and slow smoothly", "Brake late and firmly"], correctIndex: 2 },
+    { text: "With ABS you should:", ref: "Handbook: Anti‑lock Braking (ABS)", choices: ["Pump the brakes rapidly", "Apply firm, continuous pressure and maintain steering control", "Follow more closely", "Expect half the normal stopping distance"], correctIndex: 1 },
+    { text: "Under‑inflated tires will likely ______ stopping distance.", ref: "Handbook: Tires & Stopping", choices: ["Decrease", "Not affect", "Increase", "Eliminate"], correctIndex: 2 },
+
+    // Lights & visibility
+    { text: "Use headlights:", ref: "Handbook: Headlights / Night Driving", choices: ["Only on rural roads", "From sunset to sunrise and whenever visibility is poor", "Only if raining", "Only when signed"], correctIndex: 1 },
+    { text: "If blinded by oncoming headlights at night, you should:", ref: "Handbook: Night Glare – Coping Strategies", choices: ["Look toward right edge of lane and reduce speed", "Look directly at the glare", "Close your eyes briefly", "Flash high beams repeatedly"], correctIndex: 0 },
+    { text: "Keep windows clean inside and out to reduce glare and maintain visibility.", ref: "Handbook: Vision / Glare", choices: ["True", "False"], correctIndex: 0 },
+
+    // Parking / stopping / standing
+    { text: "It is unlawful to park:", ref: "Handbook: Parking Restrictions", choices: ["In front of a public or private driveway", "More than 18 inches from curb", "Facing oncoming traffic on a two‑way street", "All of the above (subject to local rules)"], correctIndex: 3 },
+    { text: "You may stop or park on railroad tracks:", ref: "Handbook: Parking – Railroad Tracks", choices: ["If you can see far in both directions", "To unload briefly", "Never", "Only at night"], correctIndex: 2 },
+    { text: "It is generally illegal to park within an intersection or on a crosswalk.", ref: "Handbook: Parking – Intersections/Crosswalks", choices: ["True", "False"], correctIndex: 0 },
+    { text: "When parking on a hill, you should:", ref: "Handbook: Parking on Hills", choices: ["Leave wheels straight", "Set parking brake and turn wheels appropriately", "Rely on transmission only", "Leave engine running"], correctIndex: 1 },
+    { text: "Parking is prohibited within fire station driveways and typically within a specified distance of fire hydrants (per local ordinance).", ref: "Handbook: Parking – Fire Lanes/Hydrants", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Double parking (beside a vehicle stopped/parked at the curb) is:", ref: "Handbook: Parking – Double Parking", choices: ["Allowed to load quickly", "Illegal", "Allowed on Sundays", "Okay if hazards are on"], correctIndex: 1 },
+
+    // Pedestrians, bicycles, motorcycles
+    { text: "You must yield to pedestrians in marked or unmarked crosswalks at intersections.", ref: "Handbook: Pedestrians / Crosswalks", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Bicycles are vehicles and have the same rights and responsibilities as motorists.", ref: "Handbook: Bicycles – Rights & Duties", choices: ["True", "False"], correctIndex: 0 },
+    { text: "When passing a bicycle, you should:", ref: "Handbook: Passing Bicycles Safely", choices: ["Honk and pass close to discourage wobble", "Leave safe clearance and pass at a safe speed", "Ride the shoulder to get around", "Tailgate briefly then pass"], correctIndex: 1 },
+    { text: "Motorcycles may require a greater following distance because they can stop and maneuver quickly.", ref: "Handbook: Motorcycles – Sharing the Road", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Watch for motorcycles when turning left because:", ref: "Handbook: Motorcycles – Left‑Turn Conflicts", choices: ["They always have right‑of‑way", "They are narrow and can be hard to judge for speed/distance", "They are louder", "They cannot stop fast"], correctIndex: 1 },
+    { text: "On wet metal surfaces (e.g., manhole covers, bridge grates), motorcycles:", ref: "Handbook: Motorcycles – Slippery Surfaces", choices: ["Have extra traction", "Are unaffected", "May have reduced traction—give them space", "Should be passed closely"], correctIndex: 2 },
+    { text: "When a pedestrian with a white cane or guide dog enters a crosswalk, you must:", ref: "Handbook: Pedestrians with Disabilities", choices: ["Yield and stop if necessary", "Continue if your light is green", "Honk to alert", "Wave them across but keep rolling"], correctIndex: 0 },
+    { text: "Bicyclists are allowed to use the full lane when needed for safety.", ref: "Handbook: Bicycles – Lane Positioning", choices: ["True", "False"], correctIndex: 0 },
+
+    // Misc. safety & rules
+    { text: "It is illegal to display evidence of insurance that is fictitious or altered.", ref: "Handbook: Insurance – Fraud/False Evidence", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Operating a vehicle that emits visible smoke (other than water vapor) for more than 5 consecutive seconds is prohibited on public ways.", ref: "Handbook: Emissions – Excessive Smoke", choices: ["True", "False"], correctIndex: 0 },
+    { text: "A sound system audible at more than 25 feet and over 85 dB can result in escalating fines.", ref: "Handbook: Noise – Sound Systems", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Carbon monoxide is odorless and can be deadly; a leaky exhaust can cause illness or death.", ref: "Handbook: Carbon Monoxide Hazard", choices: ["True", "False"], correctIndex: 0 },
+    { text: "When fatigued, short ‘micro‑sleeps’ of a few seconds at highway speed can be fatal.", ref: "Handbook: Fatigue / Drowsy Driving", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Good driving requires good judgment, perception, emotional control, and alertness—all impaired by alcohol.", ref: "Handbook: Alcohol & Driving Performance", choices: ["True", "False"], correctIndex: 0 },
+
+    // More law & penalties specifics
+    { text: "Operating alone on a permit can result in a suspension period of:", ref: "Handbook: Permit Violations – Penalties", choices: ["15 days", "30 days", "60 days", "90 days"], correctIndex: 1 },
+    { text: "Speeding by 30 mph or more over the limit may result in suspension for:", ref: "Handbook: Excessive Speed – Suspensions", choices: ["Up to 15 days", "Up to 30 days", "Up to 60 days", "Up to 90 days"], correctIndex: 3 },
+    { text: "Leaving the scene of a bodily‑injury crash is at least a:", ref: "Handbook: Leaving the Scene – Penalties", choices: ["Traffic infraction", "Class E crime", "Class C crime if serious injury/death and you intentionally fail to stop", "No penalty if you report later"], correctIndex: 2 },
+    { text: "Driving to Endanger carries a mandatory suspension of at least:", ref: "Handbook: Driving to Endanger – Suspension", choices: ["15 days", "30 days", "60 days", "90 days"], correctIndex: 1 },
+    { text: "Habitual Offender status may lead to revocation for at least:", ref: "Handbook: Habitual Offender", choices: ["30 days", "90 days", "1 year", "5 years"], correctIndex: 2 },
+    { text: "Vehicular manslaughter revocation is at least:", ref: "Handbook: Vehicular Manslaughter – Revocation", choices: ["1 year", "3 years", "5 years (permanent if alcohol involved)", "10 years"], correctIndex: 2 },
+
+    // Extra exam-likely fundamentals
+    { text: "Signal at least ____ before turning (or longer if needed for safety).", ref: "Handbook: Signals / Turning", choices: ["50 feet", "75 feet", "100 feet", "200 feet"], correctIndex: 2 },
+    { text: "It is illegal to pass when:", ref: "Handbook: Passing – Do Not Pass Situations", choices: ["Your view is obstructed by a hill/curve", "Within 100 feet of a railroad crossing", "Within 100 feet of an intersection", "All of the above"], correctIndex: 3 },
+    { text: "You must dim high beams when within approximately ____ of an oncoming vehicle.", ref: "Handbook: Headlight Use – High/Low Beams", choices: ["100 feet", "200 feet", "300 feet", "500 feet"], correctIndex: 3 },
+    { text: "Backing is always dangerous; you should look to the rear and proceed slowly.", ref: "Handbook: Backing Safely", choices: ["True", "False"], correctIndex: 0 },
+    { text: "If you miss your exit on a controlled‑access highway:", ref: "Handbook: Expressway Driving", choices: ["Back up carefully on the shoulder", "Make a U‑turn at the median break", "Proceed to the next exit", "Stop and ask for help"], correctIndex: 2 },
+    { text: "On winter roads, gentle steering, gentle braking, and longer following distance are safest.", ref: "Handbook: Winter Driving", choices: ["True", "False"], correctIndex: 0 },
+
+    // Final set to reach 100
+    { text: "A registration plate must be attached and easy to read.", ref: "Handbook: Registration Plates – Display", choices: ["True", "False"], correctIndex: 0 },
+    { text: "It is unlawful to lend your driver’s license to another person.", ref: "Handbook: Fraud/Unlawful Use of License", choices: ["True", "False"], correctIndex: 0 },
+    { text: "A duplicate title should be requested immediately if the original is lost, stolen, or mutilated.", ref: "Handbook: Title – Duplicate", choices: ["True", "False"], correctIndex: 0 },
+    { text: "SR‑22 is proof of financial responsibility sometimes required after certain offenses.", ref: "Handbook: SR‑22 / Financial Responsibility", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Uninsured motorists causing $1,000+ in damage/injury may not operate until proof of financial responsibility is shown.", ref: "Handbook: Financial Responsibility after Crashes", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Points credit: one violation‑free point is awarded per calendar year up to four points.", ref: "Handbook: Point System – Credits", choices: ["True", "False"], correctIndex: 0 },
+    { text: "Completing a Maine Driving Dynamics (driver improvement) course can deduct points once in a 12‑month period.", ref: "Handbook: Point System – Driver Improvement Course", choices: ["True", "False"], correctIndex: 0 },
+    { text: "The Secretary of State may suspend a license without a hearing if the person is determined incompetent to drive (with evidence review).", ref: "Handbook: Medical/Competency Reviews", choices: ["True", "False"], correctIndex: 0 },
+    { text: "You must notify the BMV of a name or address change within:", ref: "Handbook: Name/Address Change", choices: ["10 days", "20 days", "30 days", "45 days"], correctIndex: 2 },
+    { text: "It is illegal to tamper with an odometer or speedometer.", ref: "Handbook: Odometer / Equipment Tampering", choices: ["True", "False"], correctIndex: 0 }
+  ];
+
+  // Cap to 100 after shuffling.
+  function pickQuestions(qs) {
+    const shuffled = shuffle(qs.slice());
+    if (shuffled.length > 100) shuffled.length = 100;
+    return shuffled;
+  }
+
+  function toChoiceObjects(q) {
+    return q.choices.map((t, idx) => ({ text: t, correct: idx === q.correctIndex }));
+  }
+
+  // ===== Build UI =====
+  function renderQuestions(container) {
+    container.innerHTML = "";
+    const qs = pickQuestions(QUESTIONS);
+
+    qs.forEach((q, i) => {
+      const li = document.createElement("li");
+      li.className = "question";
+      li.dataset.qindex = String(i);
+      li.dataset.ref = q.ref || "";
+
+      const p = document.createElement("p");
+      p.className = "q-text";
+      p.textContent = `${i + 1}. ${q.text}`;
+      li.appendChild(p);
+
+      const choicesWrap = document.createElement("div");
+      choicesWrap.className = "choices";
+
+      const choiceObjs = shuffle(toChoiceObjects(q));
+      choiceObjs.forEach((cObj, ci) => {
+        const id = `q${i}_opt${ci}`;
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = `q${i}`;
+        input.value = String(ci);
+        input.id = id;
+        input.dataset.correct = cObj.correct ? "1" : "0";
+
+        const span = document.createElement("span");
+        span.textContent = " " + cObj.text;
+
+        label.appendChild(input);
+        label.appendChild(span);
+        choicesWrap.appendChild(label);
+      });
+
+      // Hidden citation (revealed upon incorrect answer after grading)
+      const cite = document.createElement("div");
+      cite.className = "citation hidden";
+      cite.textContent = `Handbook: ${q.ref || "See relevant section"}`;
+      cite.setAttribute("aria-hidden", "true");
+      li.appendChild(choicesWrap);
+      li.appendChild(cite);
+
+      container.appendChild(li);
+    });
+  }
+
+  function gradeTest(formEl, listEl, resultsEl, scoreTextEl, pctTextEl, missedListEl) {
+    listEl.querySelectorAll(".question").forEach(q => {
+      q.classList.remove("correct", "incorrect");
+      const c = q.querySelector(".citation");
+      if (c) { c.classList.add("hidden"); c.setAttribute("aria-hidden", "true"); }
+    });
+
+    let correct = 0;
+    const items = Array.from(listEl.querySelectorAll(".question"));
+    const missed = [];
+
+    items.forEach((li, i) => {
+      const checked = li.querySelector('input[type="radio"]:checked');
+      const correctInput = li.querySelector('input[data-correct="1"]');
+      const isRight = checked && correctInput && checked.id === correctInput.id;
+
+      if (isRight) {
+        li.classList.add("correct");
+      } else {
+        li.classList.add("incorrect");
+        const qText = li.querySelector(".q-text")?.textContent || `Question ${i+1}`;
+        const correctText = correctInput ? correctInput.nextSibling.textContent.trim() : "(unknown)";
+        const ref = li.dataset.ref || "";
+        const cite = li.querySelector(".citation");
+        if (cite) { cite.classList.remove("hidden"); cite.removeAttribute("aria-hidden"); }
+        missed.push(`${qText} — Correct: ${correctText}${ref ? ` — ${ref}` : ""}`);
+      }
+      if (isRight) correct += 1;
+    });
+
+    const total = items.length;
+    const pct = ((correct / total) * 100).toFixed(1);
+    scoreTextEl.textContent = `Correct: ${correct} / ${total} | Incorrect: ${total - correct}`;
+    pctTextEl.textContent = `Score: ${pct}%`;
+    missedListEl.innerHTML = missed.length ? "<br><strong>Missed:</strong><br>" + missed.map(x => "• " + x).join("<br>") : "";
+    resultsEl.classList.remove("hidden");
+  }
+
+  function resetTest(formEl, listEl, resultsEl) {
+    const checked = formEl.querySelectorAll('input[type="radio"]:checked');
+    checked.forEach(el => (el.checked = false));
+    listEl.querySelectorAll(".question").forEach(q => {
+      q.classList.remove("correct", "incorrect");
+      const c = q.querySelector(".citation");
+      if (c) { c.classList.add("hidden"); c.setAttribute("aria-hidden", "true"); }
+    });
+    resultsEl.classList.add("hidden");
+  }
+
+  // ===== Init
+  (function init() {
+    const form = document.getElementById("testForm");
+    const list = document.getElementById("questionList");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const results = document.getElementById("results");
+    const scoreText = document.getElementById("scoreText");
+    const pctText = document.getElementById("pctText");
+    const missedList = document.getElementById("missedList");
+
+    renderQuestions(list);
+    submitBtn.addEventListener("click", () => gradeTest(form, list, results, scoreText, pctText, missedList));
+    resetBtn.addEventListener("click", () => { resetTest(form, list, results); submitBtn.focus(); });
+  })();
+  </script>
+</body>
+</html>
